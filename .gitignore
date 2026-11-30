@@ -52,3 +52,4 @@ docs/VALIDATION_MEMO.md
 # Local secrets, copied from .env.example and never committed
 .env
 /hs5/
+/hs6/
