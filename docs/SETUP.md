@@ -39,14 +39,14 @@ cd truecost-project
 ```
 
 That is the whole thing. `verify` compiles both deployables, generates the Avro classes, runs all
-114 tests, and repackages the two boot jars. The integration tests start their own Postgres, Redis,
+118 tests, and repackages the two boot jars. The integration tests start their own Postgres, Redis,
 Kafka, and Apicurio through Testcontainers and stub every outbound HTTP provider with WireMock, so
 nothing external is required and no credentials are involved.
 
 Expected ending:
 
 ```
-[INFO] Tests run: 114, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 118, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 

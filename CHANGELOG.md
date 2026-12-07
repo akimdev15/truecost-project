@@ -7,6 +7,12 @@ Dates are the dates the work was committed, not the dates it was planned.
 
 ## [Unreleased]
 
+### Final data fixes, 6 December 2026
+- Avis and Budget e-Toll charge per toll day, matching the terms published on 22 November, I-22.
+- `data/seeds/unpriced_facilities.csv` and migration `V6__unpriced_facilities.sql`. A route over one
+  of the 11 unseeded tolled bridges inside the coverage area is refused with the bridge named, I-21.
+- Coverage rectangles trimmed to the prepared map's edge, so trips past it are refused, I-23.
+
 ### Portability, map provenance, and reference cases, 15 November 2026
 - `scripts/host-info.sh` gives every script the same host facts on macOS and Linux, and replaces the
   BSD only `date` flags.

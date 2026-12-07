@@ -22,6 +22,7 @@ import com.truecost.cache.Geohash;
 import com.truecost.cache.TollsCacheValue;
 import com.truecost.cache.TwoTierCache;
 import com.truecost.coverage.CoverageRegions;
+import com.truecost.coverage.UnpricedFacility;
 import com.truecost.domain.Money;
 import com.truecost.events.EventPublisher;
 import com.truecost.persist.TollProgramRepository;
@@ -59,6 +60,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -320,12 +322,31 @@ public class TripPlanner {
         if (!route.present()) {
             return;
         }
-        for (RoutePoint point : route.value().points()) {
+        List<RoutePoint> points = route.value().points();
+        for (RoutePoint point : points) {
             if (!coverageRegions.contains(point.lat(), point.lng())) {
                 rejectOutOfCoverage(request, "route-" + leg, "The " + leg + " route passes through",
                         point.lat(), point.lng());
             }
         }
+        for (int i = 1; i < points.size(); i++) {
+            RoutePoint from = points.get(i - 1);
+            RoutePoint to = points.get(i);
+            Optional<UnpricedFacility> facility =
+                    coverageRegions.unpricedFacilityOn(from.lat(), from.lng(), to.lat(), to.lng());
+            if (facility.isPresent()) {
+                rejectUnpricedFacility(request, leg, facility.get());
+            }
+        }
+    }
+
+    private void rejectUnpricedFacility(TripPlanRequest request, String leg, UnpricedFacility facility) {
+        log.info("trip rejected as crossing an unpriced facility, leg={} facility={} originLat={} originLng={} "
+                        + "destLat={} destLng={}",
+                leg, facility.code(), request.originLat(), request.originLng(), request.destLat(), request.destLng());
+        throw new OutOfCoverageException(String.format(Locale.ROOT,
+                "The %s route crosses the %s, a tolled facility whose toll is not in the data, so no total is returned.",
+                leg, facility.name()));
     }
 
     private void rejectOutOfCoverage(TripPlanRequest request, String check, String subject, double lat, double lng) {
