@@ -2,6 +2,7 @@ package com.truecost.seed;
 
 import com.truecost.persist.CongestionCreditRepository;
 import com.truecost.persist.CoverageRegionRepository;
+import com.truecost.persist.UnpricedFacilityRepository;
 import com.truecost.persist.CongestionScheduleRepository;
 import com.truecost.persist.ReferenceSnapshotRepository;
 import com.truecost.persist.RentalCompanyRepository;
@@ -42,6 +43,7 @@ public class SeedLoader {
     private final CongestionCreditRepository congestionCreditRepository;
     private final TollProgramRepository programRepository;
     private final CoverageRegionRepository coverageRegionRepository;
+    private final UnpricedFacilityRepository unpricedFacilityRepository;
     private final ReferenceSnapshotRepository snapshotRepository;
     private final Path seedDir;
 
@@ -55,6 +57,7 @@ public class SeedLoader {
             CongestionCreditRepository congestionCreditRepository,
             TollProgramRepository programRepository,
             CoverageRegionRepository coverageRegionRepository,
+            UnpricedFacilityRepository unpricedFacilityRepository,
             ReferenceSnapshotRepository snapshotRepository,
             @Value("${truecost.seed.dir:data/seeds}") String seedDir) {
         this.jdbcClient = jdbcClient;
@@ -66,6 +69,7 @@ public class SeedLoader {
         this.congestionCreditRepository = congestionCreditRepository;
         this.programRepository = programRepository;
         this.coverageRegionRepository = coverageRegionRepository;
+        this.unpricedFacilityRepository = unpricedFacilityRepository;
         this.snapshotRepository = snapshotRepository;
         this.seedDir = Path.of(seedDir);
     }
@@ -80,6 +84,7 @@ public class SeedLoader {
         int[] congestionCounts = loadCongestion();
         int tollPrograms = loadTollPrograms();
         int coverageRegions = loadCoverageRegions();
+        int unpricedFacilities = loadUnpricedFacilities();
         loadSnapshotDate();
         int companies = companyRepository.count();
 
@@ -92,6 +97,8 @@ public class SeedLoader {
                 summary.congestionSchedules(), summary.congestionCredits(), summary.rentalCompanies(),
                 summary.tollPrograms(), summary.coverageRegions());
 
+        log.info("unpriced facilities loaded, count={}", unpricedFacilities);
+
         return summary;
     }
 
@@ -100,7 +107,7 @@ public class SeedLoader {
                         truncate table
                             toll_crossing, vehicle_class, rental_company,
                             toll_rate, congestion_schedule, congestion_credit, toll_program, coverage_region,
-                            reference_snapshot
+                            unpriced_facility, reference_snapshot
                         restart identity cascade
                         """)
                 .update();
@@ -164,6 +171,15 @@ public class SeedLoader {
             coverageRegionRepository.insert(f[0], f[1],
                     Double.parseDouble(f[2]), Double.parseDouble(f[3]),
                     Double.parseDouble(f[4]), Double.parseDouble(f[5]));
+            count++;
+        }
+        return count;
+    }
+
+    private int loadUnpricedFacilities() {
+        int count = 0;
+        for (String[] f : rows("unpriced_facilities.csv")) {
+            unpricedFacilityRepository.insert(f[0], f[1], f[2], Double.parseDouble(f[3]), Double.parseDouble(f[4]));
             count++;
         }
         return count;

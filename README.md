@@ -16,7 +16,7 @@ decision.
 
 | Level | What it proves | Needs | Time |
 | --- | --- | --- | --- |
-| 1 | The code builds and all 114 tests pass | JDK 21, Docker running | about 2 minutes warm, 10 or more on a first run |
+| 1 | The code builds and all 118 tests pass | JDK 21, Docker running | about 2 minutes warm, 10 or more on a first run |
 | 2 | The whole system runs and plans a real trip | Level 1 plus about 8 GB of Docker memory and 8 GB of disk for the map | about an hour the first time, almost all of it the map download |
 | 3 | A clean restart passes every validation check | Level 2 plus curl, jq, nc, shasum | about 2 minutes |
 
@@ -79,7 +79,7 @@ Desktop allowed 7.65 GB. CI runs Level 1 on GitHub's `ubuntu-latest` runners on 
 Level 1 ends with:
 
 ```
-[INFO] Tests run: 114, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 118, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -147,6 +147,7 @@ returns limited test data, not production hotel prices.
 | Toll rates, crossings, congestion pricing | Published agency tariffs, PANYNJ, MTA, NJTA, NYSTA, and the PA Turnpike, dated in `data/seeds/SOURCES.md` | Yes, `data/seeds/*.csv` |
 | Rental toll program terms | Each company's published terms, dated in `SOURCES.md` | Yes, `data/seeds/toll_programs.csv` |
 | Coverage area | Rectangles where every tolled facility is seeded | Yes, `data/seeds/coverage_regions.csv` |
+| Unpriced tolled bridges | Bridges inside the coverage area with no seeded toll, a route over one is refused | Yes, `data/seeds/unpriced_facilities.csv` |
 | Synthetic rental calibration | Provisional placeholder figures, not real rates, used only when no quote is entered so tests stay deterministic | Yes, `data/seeds/rental_calibration.csv` |
 | Golden accuracy scenarios | Collected by hand, one capture day per scenario | Drafts only, `eval/golden/scenarios/`, every price still empty |
 
@@ -187,7 +188,7 @@ rule, so that part of the agreement is not independent, I-03.
 | `make osrm` takes hours | The 1.8 GB Geofabrik download is slow | Leave it running. If it stops, rerun `make osrm` and it resumes the same day's file |
 | Grafana will not start, or validation check T3 fails | Something else holds port 3000 | Stop that process, then `docker compose -f deploy/compose.yaml up -d grafana` |
 | OSRM fails to bind | Port 5000 is taken by macOS AirPlay | Already avoided, OSRM uses 5001. Check nothing else holds 5001 |
-| A plan returns 422 `OUT_OF_COVERAGE` | The trip leaves the area whose tolls are seeded | Expected. Boston and Washington DC are outside it |
+| A plan returns 422 `OUT_OF_COVERAGE` | The trip leaves the area whose tolls are seeded, or crosses a tolled bridge with no seeded toll | Expected. Boston, Washington DC, and a trip over the Newburgh Beacon Bridge are refused, and the message names the reason |
 | A key in `.env` has no effect | Nothing loads `.env` | `set -a && . ./.env && set +a` in the shell that runs `make run` |
 | The first `make up-all` takes half an hour | Maven resolves every dependency inside the image build | Use `make up`, `make seed`, `make run`, and `make prefetch` instead |
 | `make clean-run` fails check D0 | A store was not empty after the teardown | Read `clean-state.txt` in the run directory. It names what survived |
@@ -202,7 +203,7 @@ from CI. Each row cites the validation check behind it, from `scripts/validate.s
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Build and test suite | Works | 114 tests across 29 classes, Linux CI and macOS |
+| Build and test suite | Works | 118 tests across 29 classes, Linux CI and macOS |
 | Clean restart on Linux | Works | `level3-linux` workflow, map from source then 42 of 42, 15 November |
 | Clean restart from the CSVs | Works | `make clean-run`, check D0 fails the run if any store survives the teardown |
 | Reference data load | Works | D1 to D9, every table matches its CSV |
@@ -218,6 +219,30 @@ from CI. Each row cites the validation check behind it, from `scripts/validate.s
 
 `PLAN.md` is the phase plan, `CHANGELOG.md` is what shipped, and where they disagree the changelog
 is right.
+
+## Attribution and third party components
+
+The application code in `src/`, the scripts, and the seed data were written for this project. They are
+released under the MIT License in `LICENSE`.
+Code written with AI assistance is disclosed per assignment in the project's AI usage logs. The
+project uses these third party components, none of which is modified or redistributed here:
+
+| Component | Use | License |
+| --- | --- | --- |
+| Spring Boot, Spring Kafka, Micrometer | Application framework, Kafka client, metrics and tracing | Apache 2.0 |
+| Apache Kafka and Kafka Streams | Event log and the prefetcher | Apache 2.0 |
+| Apicurio Registry | Avro schema registry | Apache 2.0 |
+| PostgreSQL and Flyway | Reference data store and migrations | PostgreSQL License, Apache 2.0 |
+| Redis 7.4 | Shared cache tier, run unmodified as a local container | RSALv2 or SSPLv1, Redis moved off BSD at 7.4 |
+| OSRM | Self hosted routing engine | BSD 2 clause |
+| OpenStreetMap data via Geofabrik | Road network | Open Database License, attribution to OpenStreetMap contributors |
+| Osmium tool | Clipping the map extract | Boost Software License |
+| Prometheus, Grafana, Tempo | Metrics, dashboards, traces, run as containers | Apache 2.0, AGPL 3.0, AGPL 3.0 |
+| Testcontainers, WireMock, JUnit, AssertJ | Tests | MIT, Apache 2.0, EPL 2.0, Apache 2.0 |
+| k6 | Load tests, run as a tool | AGPL 3.0 |
+
+Toll tariffs and rental program terms are public facts taken from the agencies and companies named
+in `data/seeds/SOURCES.md`.
 
 ## Documentation
 
